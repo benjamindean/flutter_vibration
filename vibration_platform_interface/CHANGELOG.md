@@ -1,3 +1,8 @@
+## 0.2.0
+
+- Remove `device_info_plus`. The default platform interface now asks the native plugin for vibration and amplitude capabilities.
+- Requires `vibration` 3.3.0 or later for the Android and iOS capability handlers.
+
 ## 0.1.2
 
 - Bump package `device_info_plus` to ">=9.0.2 <14.0.0"

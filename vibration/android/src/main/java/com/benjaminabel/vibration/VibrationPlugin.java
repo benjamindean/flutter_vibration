@@ -6,6 +6,7 @@ import android.os.Build;
 import android.os.VibratorManager;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.core.content.ContextCompat;
 
 import io.flutter.embedding.engine.plugins.FlutterPlugin;
@@ -15,6 +16,7 @@ public class VibrationPlugin implements FlutterPlugin {
     private static final String CHANNEL = "vibration";
     private MethodChannel methodChannel;
 
+    @Nullable
     public Vibrator getVibrator(@NonNull FlutterPluginBinding flutterPluginBinding) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
             return getLegacyVibrator(flutterPluginBinding);
@@ -22,7 +24,9 @@ public class VibrationPlugin implements FlutterPlugin {
             try {
                 final VibratorManager vibratorManager = (VibratorManager) flutterPluginBinding.getApplicationContext().getSystemService(Context.VIBRATOR_MANAGER_SERVICE);
 
-                return vibratorManager.getDefaultVibrator();
+                return vibratorManager == null
+                        ? getLegacyVibrator(flutterPluginBinding)
+                        : vibratorManager.getDefaultVibrator();
             } catch (NoSuchMethodError | NoClassDefFoundError error) {
                 return getLegacyVibrator(flutterPluginBinding);
             }
@@ -30,6 +34,7 @@ public class VibrationPlugin implements FlutterPlugin {
     }
 
     @SuppressWarnings("deprecation")
+    @Nullable
     private Vibrator getLegacyVibrator(@NonNull FlutterPluginBinding flutterPluginBinding) {
         final Context context = flutterPluginBinding.getApplicationContext();
 
