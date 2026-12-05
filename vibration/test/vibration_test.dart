@@ -7,10 +7,11 @@ void main() {
 
   const MethodChannel channel = MethodChannel('vibration');
   final List<MethodCall> log = <MethodCall>[];
+  final messenger =
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
 
   setUp(() {
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMethodCallHandler(channel, (MethodCall methodCall) {
+    messenger.setMockMethodCallHandler(channel, (MethodCall methodCall) async {
       log.add(methodCall);
 
       return null;
@@ -18,81 +19,44 @@ void main() {
   });
 
   tearDown(() {
+    messenger.setMockMethodCallHandler(channel, null);
     log.clear();
   });
 
-  group('hasVibrator', () {
-    test(
-      'returns false',
-      () async {
-        bool? hasVibrator = await Vibration.hasVibrator();
+  for (final (method, check) in [
+    ('hasVibrator', Vibration.hasVibrator),
+    ('hasAmplitudeControl', Vibration.hasAmplitudeControl),
+  ]) {
+    group(method, () {
+      for (final supported in [true, false]) {
+        test('returns $supported from the native handler', () async {
+          messenger.setMockMethodCallHandler(channel, (call) async {
+            log.add(call);
+            return supported;
+          });
 
-        expect(
-          hasVibrator,
-          equals(false),
-        );
-      },
-    );
+          expect(await check(), supported);
+          expect(log, [isMethodCall(method, arguments: null)]);
+        });
+      }
 
-    test('throws PlatformException', () async {
-      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-          .setMockMethodCallHandler(channel, (MethodCall methodCall) async {
-        throw PlatformException(code: 'error');
+      test('returns false for a null response', () async {
+        expect(await check(), isFalse);
       });
 
-      final hasVibrator = await Vibration.hasVibrator();
-
-      throwsA(isA<PlatformException>());
-      expect(hasVibrator, isFalse);
-    });
-
-    test('throws UnsupportedError', () async {
-      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-          .setMockMethodCallHandler(channel, (MethodCall methodCall) async {
-        throw UnsupportedError('error');
+      test('returns false when the native handler is missing', () async {
+        messenger.setMockMethodCallHandler(channel, null);
+        expect(await check(), isFalse);
       });
 
-      final hasVibrator = await Vibration.hasVibrator();
-
-      throwsA(isA<UnsupportedError>());
-      expect(hasVibrator, isFalse);
-    });
-  });
-
-  group('hasAmplitudeControl', () {
-    test(
-      'returns false',
-      () async {
-        bool? hasAmplitudeControl = await Vibration.hasAmplitudeControl();
-
-        expect(hasAmplitudeControl, isFalse);
-      },
-    );
-
-    test('throws PlatformException', () async {
-      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-          .setMockMethodCallHandler(channel, (MethodCall methodCall) async {
-        throw PlatformException(code: 'error');
+      test('returns false for a platform error', () async {
+        messenger.setMockMethodCallHandler(channel, (_) async {
+          throw PlatformException(code: 'error');
+        });
+        expect(await check(), isFalse);
       });
-
-      final hasAmplitudeControl = await Vibration.hasAmplitudeControl();
-
-      throwsA(isA<PlatformException>());
-      expect(hasAmplitudeControl, isFalse);
     });
-
-    test('throws UnsupportedError', () async {
-      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-          .setMockMethodCallHandler(channel, (MethodCall methodCall) async {
-        throw UnsupportedError('error');
-      });
-
-      final hasAmplitudeControl = await Vibration.hasAmplitudeControl();
-
-      throwsA(isA<UnsupportedError>());
-      expect(hasAmplitudeControl, isFalse);
-    });
-  });
+  }
 
   test(
     'vibrate with duration',

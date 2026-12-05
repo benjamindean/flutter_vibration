@@ -289,6 +289,8 @@ public class VibrationPlugin: NSObject, FlutterPlugin {
 
     public func handle(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
         switch call.method {
+            case "hasVibrator", "hasAmplitudeControl":
+                result(isDevice)
             case "hasCustomVibrationsSupport":
                 result(supportsHaptics())
             case "vibrate":

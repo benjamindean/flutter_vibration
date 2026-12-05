@@ -1,3 +1,8 @@
+### 3.3.0
+
+- Remove the transitive dependency on `device_info_plus` by checking vibration capabilities in the native plugin. (#154)
+- On Android, `hasVibrator()` returns false when a device has no vibration motor. Known emulators still report false for both capability checks.
+
 ### 3.2.1
 
 - Update minimum iOS target to 13.0 (#151 by @mfurkanyuceal)

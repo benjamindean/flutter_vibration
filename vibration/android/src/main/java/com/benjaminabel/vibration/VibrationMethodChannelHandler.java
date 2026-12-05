@@ -16,19 +16,32 @@ class VibrationMethodChannelHandler implements MethodChannel.MethodCallHandler {
         this.vibration = vibrationPlugin;
     }
 
+    private static boolean isEmulator() {
+        // Android emulator images can expose a virtual vibrator service.
+        // Keep the device_info_plus build checks documented in LICENSE.
+        return Build.HARDWARE.contains("goldfish")
+                || Build.HARDWARE.contains("ranchu")
+                || Build.MANUFACTURER.contains("Genymotion")
+                || Build.MODEL.contains("google_sdk")
+                || Build.MODEL.contains("Android SDK built for x86")
+                || Build.MODEL.contains("Emulator")
+                || Build.PRODUCT.contains("sdk")
+                || Build.PRODUCT.contains("vbox86p")
+                || Build.PRODUCT.contains("emulator")
+                || Build.PRODUCT.contains("simulator")
+                || Build.FINGERPRINT.startsWith("generic")
+                || Build.FINGERPRINT.startsWith("unknown")
+                || (Build.BRAND.startsWith("generic") && Build.DEVICE.startsWith("generic"));
+    }
+
     @Override
     public void onMethodCall(@NonNull MethodCall call, @NonNull MethodChannel.Result result) {
         switch (call.method) {
+            case "hasVibrator":
+                result.success(!isEmulator() && vibration.hasVibrator());
+                break;
             case "hasAmplitudeControl":
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                    result.success(vibration.getVibrator().hasAmplitudeControl());
-                } else {
-                    // For earlier API levels, return false rather than raising a
-                    // MissingPluginException in order to allow applications to handle
-                    // non-existence gracefully.
-                    result.success(false);
-                }
-
+                result.success(!isEmulator() && vibration.hasAmplitudeControl());
                 break;
             case "hasCustomVibrationsSupport":
                 result.success(true);
@@ -53,7 +66,7 @@ class VibrationMethodChannelHandler implements MethodChannel.MethodCallHandler {
 
                 break;
             case "cancel":
-                vibration.getVibrator().cancel();
+                vibration.cancel();
 
                 result.success(null);
 

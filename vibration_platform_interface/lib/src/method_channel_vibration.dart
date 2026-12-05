@@ -1,12 +1,7 @@
-import 'dart:io';
-
-import 'package:device_info_plus/device_info_plus.dart';
 import 'package:flutter/services.dart';
 import 'package:vibration_platform_interface/vibration_platform_interface.dart';
 
 class MethodChannelVibration extends VibrationPlatform {
-  final DeviceInfoPlugin deviceInfo = DeviceInfoPlugin();
-
   /// Method channel to communicate with native code.
   final MethodChannel _channel = const MethodChannel('vibration');
 
@@ -18,33 +13,7 @@ class MethodChannelVibration extends VibrationPlatform {
   /// }
   /// ```
   @override
-  Future<bool> hasVibrator() async {
-    try {
-      if (Platform.isAndroid) {
-        final deviceData = await deviceInfo.androidInfo;
-
-        if (!deviceData.isPhysicalDevice) {
-          return false;
-        }
-
-        return true;
-      } else if (Platform.isIOS) {
-        final deviceData = await deviceInfo.iosInfo;
-
-        if (!deviceData.isPhysicalDevice) {
-          return false;
-        }
-
-        return true;
-      }
-    } on PlatformException {
-      return false;
-    } on UnsupportedError {
-      return false;
-    }
-
-    return false;
-  }
+  Future<bool> hasVibrator() => _readCapability('hasVibrator');
 
   /// Check if the vibrator has amplitude control.
   ///
@@ -54,32 +23,18 @@ class MethodChannelVibration extends VibrationPlatform {
   /// }
   /// ```
   @override
-  Future<bool> hasAmplitudeControl() async {
+  Future<bool> hasAmplitudeControl() => _readCapability('hasAmplitudeControl');
+
+  Future<bool> _readCapability(String method) async {
     try {
-      if (Platform.isAndroid) {
-        final deviceData = await deviceInfo.androidInfo;
-
-        if (!deviceData.isPhysicalDevice) {
-          return false;
-        }
-
-        return await _channel.invokeMethod("hasAmplitudeControl") ?? false;
-      } else if (Platform.isIOS) {
-        final deviceData = await deviceInfo.iosInfo;
-
-        if (!deviceData.isPhysicalDevice) {
-          return false;
-        }
-
-        return true;
-      }
+      return await _channel.invokeMethod<bool>(method) ?? false;
+    } on MissingPluginException {
+      return false;
     } on PlatformException {
       return false;
     } on UnsupportedError {
       return false;
     }
-
-    return false;
   }
 
   /// Check if the device is able to vibrate with a custom
